@@ -19,35 +19,18 @@ public class EmployeeReprositoryImpl implements EmployeeReprository {
     private static long nextId = 1;
 
     @Override
-    public String save(Employee employee) {
-
-        if (employee == null) {
-            return "Ошибка: сотрудник не передан";
-        }
-
-        // Назначаем id
-        employee.setId(nextId++);
-
-        // Сохраняем
-        employees.put(employee.getId(), employee);
-
-        return "Сотрудник " + employee.getId() +
-                " " + employee.getName() +
-                " добавлен";
-    }
-
-    @Override
-    public Optional<Employee> findById(long id) {
+    public Optional<Employee> findById(Long id) {
         return Optional.ofNullable(employees.get(id));
     }
 
     @Override
-    public Iterable<Employee> findAll() {
-        return employees.values();
+    public String delete(Long id) {
+        Employee removed = employees.remove(id);
+        if (removed == null) {
+            return "Сотрудник с id=" + id + " не найден";
+        }
+        return "Сотрудник " + removed.getId() + " " + removed.getName() + " удалён";
     }
-
-    @Override
-    public String delete(long id) {
 
         Employee removed = employees.remove(id);
 

@@ -1,5 +1,6 @@
 package ru.ranepa.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.ranepa.model.Employee;
 import ru.ranepa.reprository.EmployeeReprository;
@@ -7,66 +8,74 @@ import ru.ranepa.reprository.EmployeeReprositoryImpl;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Тестируем service-слой:
- * - средняя зарплата
- * - топ по зарплате
- * - поведение на пустом списке
- * ВАЖНО: тесты не используют Scanner и не требуют ручного ввода.
- */
-public class HRMServiceTest {
+class HRMServiceTest {
+
+    private EmployeeReprository repository;
+    private HRMService service;
+
+    @BeforeEach
+    void setUp() {
+        repository = new EmployeeReprositoryImpl();
+        service = new HRMServiceImpl(repository);
+    }
 
     @Test
     void shouldCalculateAverageSalary() {
-        // GIVEN: создаем репозиторий и сервис
-        EmployeeReprository reprository = new EmployeeReprositoryImpl();
-        HRMService service = new HRMServiceImpl(reprository);
+        // Given
+        service.addEmployee(new Employee("Ivan Ivanov", "Dev", 100.0, LocalDate.of(2024, 1, 10)));
+        service.addEmployee(new Employee("Petr Petrov", "Dev", 200.0, LocalDate.of(2024, 2, 10)));
+        service.addEmployee(new Employee("Anna Sidorova", "QA", 300.0, LocalDate.of(2024, 3, 10)));
 
-        // Добавляем 3 сотрудников с зарплатами 100, 200, 300
-        // ВАЖНО: конструктор Employee у тебя принимает BigDecimal (судя по ошибкам ранее)
-        service.addEmployee(new Employee("A", "Dev", BigDecimal.valueOf(100), LocalDate.now()));
-        service.addEmployee(new Employee("B", "Dev", BigDecimal.valueOf(200), LocalDate.now()));
-        service.addEmployee(new Employee("C", "QA",  BigDecimal.valueOf(300), LocalDate.now()));
-
-        // WHEN: считаем среднюю
+        // When
         BigDecimal avg = service.calculateAverageSalary();
 
-        // THEN: ожидаем 200.00 (у нас scale=2 в сервисе)
+        // Then (в сервисе scale=2)
         assertEquals(new BigDecimal("200.00"), avg);
     }
 
     @Test
-    void shouldFindTopPaidEmployee() {
-        // GIVEN
-        EmployeeReprository repository = new EmployeeReprositoryImpl();
-        HRMService service = new HRMServiceImpl(repository);
+    void shouldReturnTopPaidEmployee() {
+        // Given
+        service.addEmployee(new Employee("A A", "Dev", 100.0, LocalDate.of(2024, 1, 1)));
+        service.addEmployee(new Employee("B B", "Dev", 500.0, LocalDate.of(2024, 1, 2)));
+        service.addEmployee(new Employee("C C", "QA", 300.0, LocalDate.of(2024, 1, 3)));
 
-        service.addEmployee(new Employee("A", "Dev", BigDecimal.valueOf(100), LocalDate.now()));
-        service.addEmployee(new Employee("B", "Dev", BigDecimal.valueOf(500), LocalDate.now()));
-        service.addEmployee(new Employee("C", "QA",  BigDecimal.valueOf(300), LocalDate.now()));
+        // When
+        Optional<Employee> top = service.findTopPaidEmployee();
 
-        // WHEN
-        var top = service.findTopPaidEmployee();
-
-        // THEN
+        // Then
         assertTrue(top.isPresent());
-        assertEquals("B", top.get().getName());
-        assertEquals(new BigDecimal("500"), top.get().getSalary());
+        assertEquals("B B", top.get().getName());
+        assertEquals(new BigDecimal("500.0"), top.get().getSalary());
     }
 
     @Test
-    void topPaidShouldBeEmptyWhenNoEmployees() {
-        // GIVEN
-        EmployeeReprository repository = new EmployeeReprositoryImpl();
-        HRMService service = new HRMServiceImpl(repository);
+    void shouldReturnEmptyAndZeroForEmptyRepository() {
+        // When
+        BigDecimal avg = service.calculateAverageSalary();
+        Optional<Employee> top = service.findTopPaidEmployee();
 
-        // WHEN
-        var top = service.findTopPaidEmployee();
-
-        // THEN
+        // Then
+        assertEquals(BigDecimal.ZERO, avg);
         assertTrue(top.isEmpty());
+    }
+
+    @Test
+    void shouldFilterByPositionIgnoreCase() {
+        // Given
+        service.addEmployee(new Employee("Ivan Ivanov", "Dev", 100.0, LocalDate.now()));
+        service.addEmployee(new Employee("Petr Petrov", "DEV", 200.0, LocalDate.now()));
+        service.addEmployee(new Employee("Anna Sidorova", "QA", 300.0, LocalDate.now()));
+
+        // When
+        List<Employee> devs = service.filterByPosition("dev");
+
+        // Then
+        assertEquals(2, devs.size());
     }
 }
